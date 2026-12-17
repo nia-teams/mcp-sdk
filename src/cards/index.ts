@@ -28,6 +28,7 @@ export interface CardSpec {
   title: string;
   subtitle: string;
   description?: string;
+  defaultExpanded?: boolean;
   icon?: string;
   status: CardStatus;
   statusLabel?: string;
@@ -73,6 +74,7 @@ interface ConfirmCardOptions {
   title: string;
   subtitle?: string;
   description?: string;
+  defaultExpanded?: boolean;
   icon?: string;
   statusLabel?: string;
   actionLabel?: string;
@@ -103,6 +105,9 @@ function baseCard(
     status: "pending",
     ...(options.description !== undefined
       ? { description: options.description }
+      : {}),
+    ...(options.defaultExpanded !== undefined
+      ? { defaultExpanded: options.defaultExpanded }
       : {}),
     ...(options.icon !== undefined ? { icon: options.icon } : {}),
     ...(options.statusLabel !== undefined

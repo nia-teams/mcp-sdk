@@ -127,6 +127,7 @@ Proposal tools return an MCP `CallToolResult` with text `content` and `structure
 
 - **MCP handler (`createMcpConfirmCard`)**: Sets `status: "pending"`, defaults `subtitle` to `""` and `action.label` to `"Confirm"`, and stores optional `detailTool`, `detailArguments`, and `detailRequiresIdentity` on `card.metadata`.
 - **Webhook handler (`createWebhookConfirmCard`)**: Sets `action.handler` to `{ kind: "webhook", url, mcpServerName }` and stores `pendingInput` on `card.pendingInput`.
+- **Initial expansion (`defaultExpanded`)**: Optional boolean on `card` controlling whether the card starts expanded in TaskBar. Omitted when unset.
 
 ### 3.2 Execution Result Schema (`CardActionResult`)
 

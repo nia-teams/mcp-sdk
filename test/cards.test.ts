@@ -168,4 +168,63 @@ describe("cards", () => {
     expect(verifyCardSignature("other", body, sig)).toBe(false);
     expect(verifyCardSignature("test-secret", body + " ", sig)).toBe(false);
   });
+  it("emits defaultExpanded on MCP and webhook cards only when provided", () => {
+    const mcpOmitted = createMcpConfirmCard({
+      cardId: "demo:omit",
+      title: "Approve",
+      server: "demo",
+      toolName: "apply",
+      arguments: { id: 1 },
+    });
+    expect("defaultExpanded" in mcpOmitted.card).toBe(false);
+
+    const mcpTrue = createMcpConfirmCard({
+      cardId: "demo:true",
+      title: "Approve",
+      server: "demo",
+      toolName: "apply",
+      arguments: { id: 1 },
+      defaultExpanded: true,
+    });
+    expect(mcpTrue.card.defaultExpanded).toBe(true);
+
+    const mcpFalse = createMcpConfirmCard({
+      cardId: "demo:false",
+      title: "Approve",
+      server: "demo",
+      toolName: "apply",
+      arguments: { id: 1 },
+      defaultExpanded: false,
+    });
+    expect(mcpFalse.card.defaultExpanded).toBe(false);
+
+    const webhookOmitted = createWebhookConfirmCard({
+      cardId: "wh:omit",
+      title: "Apply",
+      url: "https://example.com/confirm",
+      mcpServerName: "demo",
+      pendingInput: { id: 1 },
+    });
+    expect("defaultExpanded" in webhookOmitted.card).toBe(false);
+
+    const webhookTrue = createWebhookConfirmCard({
+      cardId: "wh:true",
+      title: "Apply",
+      url: "https://example.com/confirm",
+      mcpServerName: "demo",
+      pendingInput: { id: 1 },
+      defaultExpanded: true,
+    });
+    expect(webhookTrue.card.defaultExpanded).toBe(true);
+
+    const webhookFalse = createWebhookConfirmCard({
+      cardId: "wh:false",
+      title: "Apply",
+      url: "https://example.com/confirm",
+      mcpServerName: "demo",
+      pendingInput: { id: 1 },
+      defaultExpanded: false,
+    });
+    expect(webhookFalse.card.defaultExpanded).toBe(false);
+  });
 });
