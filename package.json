@@ -1,6 +1,6 @@
 {
   "name": "@nia-teams/mcp-sdk",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Nia Teams authentication, confirmation cards, and workspace helpers for MCP servers",
   "type": "module",
   "license": "MIT",

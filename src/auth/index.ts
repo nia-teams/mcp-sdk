@@ -14,6 +14,7 @@ export { canonicalJson, canonicalJsonSha256 } from "../canonical-json.js";
 export const NIA_DEFAULT_ISSUER = "https://nia-teams.com";
 export const NIA_WORKLOAD_AUDIENCE = "nia-teams-workload";
 export const NIA_PLATFORM_SERVICE_SUBJECT = "nia-teams-platform";
+const CLOCK_SKEW_SECONDS = 10;
 
 /** Safe HTTP-facing error. Never includes a token or raw JOSE parser details. */
 export class WorkloadOidcError extends Error {
@@ -149,22 +150,29 @@ export function createWorkloadOidcVerifier(
   async function verify(token: unknown): Promise<JWTPayload> {
     if (!nonempty(token))
       throw new WorkloadOidcError(401, "Signed OIDC token required");
+    const currentDate = now();
+    const time = Math.floor(currentDate.getTime() / 1000);
+    let payload: JWTPayload;
     try {
-      return (
-        await jwtVerify(token, jwks, {
-          issuer,
-          audience,
-          algorithms: ["RS256"],
-          currentDate: now(),
-          requiredClaims: ["sub", "exp"],
-        })
-      ).payload;
+      ({ payload } = await jwtVerify(token, jwks, {
+        issuer,
+        audience,
+        algorithms: ["RS256"],
+        currentDate,
+        clockTolerance: CLOCK_SKEW_SECONDS,
+        requiredClaims: ["sub", "exp"],
+      }));
     } catch (error) {
       if (error instanceof errors.JWTExpired)
         throw new WorkloadOidcError(401, "OIDC token expired");
       if (error instanceof errors.JOSEError) forbidden("Invalid OIDC token");
       throw error;
     }
+    // Keep expiration strict: bounded clock skew only absorbs slightly slow verifier clocks on nbf/iat.
+    if (typeof payload.exp !== "number" || payload.exp <= time) {
+      throw new WorkloadOidcError(401, "OIDC token expired");
+    }
+    return payload;
   }
   function checkContext(claims: JWTPayload, expected: ExpectedCallContext) {
     const age = expected.maxAgeSeconds ?? 300;
@@ -176,7 +184,7 @@ export function createWorkloadOidcVerifier(
     if (
       !Number.isInteger(iat) ||
       !Number.isInteger(exp) ||
-      iat! > time ||
+      iat! > time + CLOCK_SKEW_SECONDS ||
       exp! <= time ||
       exp! <= iat! ||
       exp! - iat! > age ||
@@ -265,7 +273,7 @@ export function createWorkloadOidcVerifier(
       if (
         !Number.isInteger(claims.iat) ||
         !Number.isInteger(claims.exp) ||
-        claims.iat! > time ||
+        claims.iat! > time + CLOCK_SKEW_SECONDS ||
         claims.exp! <= claims.iat! ||
         claims.exp! - claims.iat! > 7200 ||
         time - claims.iat! > 7200 ||

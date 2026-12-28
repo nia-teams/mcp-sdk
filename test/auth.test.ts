@@ -118,9 +118,10 @@ describe("workload verifier", () => {
   );
   it.each([
     [{ exp: time - 1 }, 401],
+    [{ exp: time }, 401],
     [{ aud: "wrong" }, 403],
     [{ iss: "https://other.example.com" }, 403],
-    [{ nbf: time + 1 }, 403],
+    [{ nbf: time + 11 }, 403],
     [{ exp: undefined }, 403],
     [{ sub: "" }, 403],
     [{ principal_type: undefined }, 403],
@@ -236,12 +237,15 @@ describe("human contexts", () => {
     { context_tool: "other" },
     { context_arguments_sha256: "changed" },
     { iat: time - 301 },
-    { iat: time + 1 },
+    { iat: time + 11 },
+    { iat: time + 11, nbf: time + 11, exp: time + 311 },
+    { iat: time + 5, nbf: time + 5, exp: time + 306 },
     { iat: undefined },
     { iat: time + 0.5 },
     { exp: time + 301 },
+    { exp: time },
     { exp: time - 1 },
-    { nbf: time + 1 },
+    { nbf: time + 11 },
     { jti: "" },
     { confirmed_by: "" },
     { confirmed_by_name: " " },
@@ -256,6 +260,31 @@ describe("human contexts", () => {
         expected,
       ),
     ).rejects.toThrow();
+  });
+  it("allows bounded verifier clock skew on iat/nbf while keeping lifetime and expiry strict", async () => {
+    for (const skew of [1, 5, 10]) {
+      const bearerJwt = await token({
+        iat: time + skew,
+        nbf: time + skew,
+        exp: time + skew + 300,
+      });
+      await expect(
+        verifier.verifyBearerHeader(`Bearer ${bearerJwt}`),
+      ).resolves.toMatchObject({ subject: "demo" });
+
+      const confirmJwt = await token({
+        ...humanClaims(),
+        iat: time + skew,
+        nbf: time + skew,
+        exp: time + skew + 300,
+      });
+      await expect(
+        verifier.verifyHumanActionContext(
+          { "nia/confirmationToken": confirmJwt },
+          expected,
+        ),
+      ).resolves.toMatchObject({ cardId: "demo:1" });
+    }
   });
   it("rejects tampered arguments, unexpected card, short max age, and unbound identity", async () => {
     const jwt = await signTestConfirmationToken(provider, input),

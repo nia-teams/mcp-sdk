@@ -63,10 +63,17 @@ describe("card status callback", () => {
   });
   it.each([{ iss: "https://evil.example" }, { sub: "other" }, { aud: "other" }, { principal_type: "workload" },
     { context_server: "other" }, { confirmation_card_id: "other" }, { context_config_sha256: undefined },
-    { callback_url: "https://evil.example/steal" }, { token_use: "view" }, { token_use: "confirmation", human_confirmed: true }, { exp: time + 7201 }, { iat: time + 1 }, { iat: time + 0.5 },
+    { callback_url: "https://evil.example/steal" }, { token_use: "view" }, { token_use: "confirmation", human_confirmed: true }, { exp: time + 7201 }, { iat: time + 11 }, { iat: time + 11, nbf: time + 11, exp: time + 7211 }, { iat: time + 5, nbf: time + 5, exp: time + 7206 }, { iat: time + 0.5 },
     { iat: undefined }, { exp: time }, { exp: time - 1 }, { exp: time + 0.5 },
     { context_config_sha256: " " }, { confirmation_card_id: " " }])("rejects invalid bindings %j", async overrides => {
     await expect(verifier().verifyCardCallbackContext({ callbackToken: await token(overrides) }, { server: "jenkins", expectedCardId: "build:1/2" })).rejects.toThrow();
+  });
+  it("allows bounded verifier clock skew on iat/nbf without extending callback lifetime", async () => {
+    for (const skew of [1, 5, 10]) {
+      const proof = await token({ iat: time + skew, nbf: time + skew, exp: time + skew + 7200 });
+      const callback = await verifier().verifyCardCallbackContext({ callbackToken: proof }, { server: "jenkins", expectedCardId: "build:1/2" });
+      expect(callback.cardId).toBe("build:1/2");
+    }
   });
   it("sends stage and terminal patches to one endpoint without redirects or leaking server errors", async () => {
     const callback = await verifier().verifyCardCallbackContext({ callbackToken: await token() }, { server: "jenkins" });
