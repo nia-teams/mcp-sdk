@@ -1,6 +1,6 @@
 {
   "name": "@nia-teams/mcp-sdk",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Nia Teams authentication, confirmation cards, and workspace helpers for MCP servers",
   "type": "module",
   "license": "MIT",
@@ -50,6 +50,10 @@
       "types": "./dist/apps/client.d.ts",
       "import": "./dist/apps/client.js"
     },
+    "./tunnel": {
+      "types": "./dist/tunnel/index.d.ts",
+      "import": "./dist/tunnel/index.js"
+    },
     "./testing": {
       "types": "./dist/testing/index.d.ts",
       "import": "./dist/testing/index.js"
@@ -68,6 +72,17 @@
     "@modelcontextprotocol/ext-apps": "^1.7.4",
     "@modelcontextprotocol/sdk": "^1.29.0",
     "zod": "^3.25.0 || ^4.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@modelcontextprotocol/ext-apps": {
+      "optional": true
+    },
+    "@modelcontextprotocol/sdk": {
+      "optional": true
+    },
+    "zod": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@modelcontextprotocol/ext-apps": "^1.7.4",
